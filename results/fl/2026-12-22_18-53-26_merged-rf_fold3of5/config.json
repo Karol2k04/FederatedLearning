@@ -1,0 +1,6 @@
+{
+  "model": "rf",
+  "num_rounds": 1,
+  "holdout": null,
+  "fold": 3
+}

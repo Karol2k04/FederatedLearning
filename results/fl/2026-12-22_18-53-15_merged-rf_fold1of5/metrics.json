@@ -1,0 +1,75 @@
+[
+  {
+    "round": 1,
+    "global": {
+      "f1": 0.7875,
+      "precision": 0.7411764705882353,
+      "sensitivity": 0.84,
+      "accuracy": 0.7481481481481481,
+      "loss": 0.5329997767199085,
+      "auc": 0.790784706331045
+    },
+    "per_client": [
+      {
+        "client_id": "hospital-a",
+        "round": 1,
+        "accuracy": 1.0,
+        "auc": 1.0,
+        "f1": 1.0,
+        "precision": 1.0,
+        "sensitivity": 1.0,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0,
+        "tp": 17,
+        "loss": 0.30104974066106055,
+        "num_samples": 19
+      },
+      {
+        "client_id": "hospital-b",
+        "round": 1,
+        "accuracy": 0.7142857142857143,
+        "auc": 0.8272311212814645,
+        "f1": 0.7,
+        "precision": 0.6666666666666666,
+        "sensitivity": 0.7368421052631579,
+        "tn": 16,
+        "fp": 7,
+        "fn": 5,
+        "tp": 14,
+        "loss": 0.5639239517631326,
+        "num_samples": 42
+      },
+      {
+        "client_id": "hospital-c",
+        "round": 1,
+        "accuracy": 0.6590909090909091,
+        "auc": 0.7622767857142858,
+        "f1": 0.5714285714285714,
+        "precision": 0.5263157894736842,
+        "sensitivity": 0.625,
+        "tn": 19,
+        "fp": 9,
+        "fn": 6,
+        "tp": 10,
+        "loss": 0.6154961434281518,
+        "num_samples": 44
+      },
+      {
+        "client_id": "hospital-d",
+        "round": 1,
+        "accuracy": 0.7666666666666667,
+        "auc": 0.6490683229813664,
+        "f1": 0.8627450980392157,
+        "precision": 0.7857142857142857,
+        "sensitivity": 0.9565217391304348,
+        "tn": 1,
+        "fp": 6,
+        "fn": 1,
+        "tp": 22,
+        "loss": 0.5156129499912415,
+        "num_samples": 30
+      }
+    ]
+  }
+]

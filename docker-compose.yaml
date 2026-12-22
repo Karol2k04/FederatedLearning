@@ -1,0 +1,161 @@
+# Experiments are started with profiles:
+#   docker compose --profile baseline up --build   -> local models and the central model
+#   docker compose --profile loho up --build       -> leave one hospital out (central)
+#   docker compose --profile noniid up --build     -> hospitals with more and more different patients
+#   docker compose --profile fl up --build         -> federated learning
+#
+# Federated learning settings (PowerShell, before the command above):
+#   $env:FL_MODEL="logreg"       rf (default), logreg or mlp
+#   $env:FOLD="0"                5-fold cross-validation, fold 0-4
+#                                (run_kfold.ps1 does it for all folds and models)
+#   $env:HOLDOUT="hospital-a"    this hospital does not train, only tests the model
+#                                (run_loho.ps1 does it for all hospitals and models)
+# Remove a setting:  Remove-Item Env:FOLD
+#
+# Containers of the baseline profile run one after another (depends_on), so their logs do not mix.
+
+services:
+
+  # ---------- local learning: every hospital sees only its own data ----------
+
+  hospital-a:
+    build: .
+    profiles: ["baseline"]
+    command: python train_local.py
+    volumes:
+      - ./data/hospital-a:/app/data/hospital-a:ro
+      - ./results:/app/results
+
+  hospital-b:
+    build: .
+    profiles: ["baseline"]
+    command: python train_local.py
+    volumes:
+      - ./data/hospital-b:/app/data/hospital-b:ro
+      - ./results:/app/results
+    depends_on:
+      hospital-a:
+        condition: service_completed_successfully
+
+  hospital-c:
+    build: .
+    profiles: ["baseline"]
+    command: python train_local.py
+    volumes:
+      - ./data/hospital-c:/app/data/hospital-c:ro
+      - ./results:/app/results
+    depends_on:
+      hospital-b:
+        condition: service_completed_successfully
+
+  hospital-d:
+    build: .
+    profiles: ["baseline"]
+    command: python train_local.py
+    volumes:
+      - ./data/hospital-d:/app/data/hospital-d:ro
+      - ./results:/app/results
+    depends_on:
+      hospital-c:
+        condition: service_completed_successfully
+
+  # ---------- central learning: one container sees the data of all hospitals ----------
+
+  central-server:
+    build: .
+    profiles: ["baseline"]
+    command: python train_central.py
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results
+    depends_on:
+      hospital-d:
+        condition: service_completed_successfully
+
+  # ---------- leave one hospital out: train on 3 hospitals, test on the 4th ----------
+
+  loho:
+    build: .
+    profiles: ["loho"]
+    command: python leave_one_hospital_out.py
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results
+
+  # ---------- non-IID: artificial hospitals, federated learning in one container ----------
+
+  noniid:
+    build: .
+    profiles: ["noniid"]
+    command: python non_iid.py
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results
+
+  # ---------- federated learning ----------
+
+  fl-server:
+    build: .
+    profiles: ["fl"]
+    command: python fl_server.py
+    environment:
+      FL_MODEL: "${FL_MODEL:-rf}"
+      FOLD: "${FOLD:-}"
+      HOLDOUT: "${HOLDOUT:-}"
+    volumes:
+      # Only results. The server has NO access to the data folder.
+      - ./results:/app/results
+    ports:
+      - "8000:8000"   # preview: http://localhost:8000/fl/status
+
+  fl-client-a:
+    build: .
+    profiles: ["fl"]
+    command: python fl_hospital.py
+    environment:
+      CLIENT_ID: hospital-a
+      FOLD: "${FOLD:-}"
+      HOLDOUT: "${HOLDOUT:-}"
+    volumes:
+      - ./data/hospital-a:/app/data/hospital-a:ro
+    depends_on:
+      - fl-server
+
+  fl-client-b:
+    build: .
+    profiles: ["fl"]
+    command: python fl_hospital.py
+    environment:
+      CLIENT_ID: hospital-b
+      FOLD: "${FOLD:-}"
+      HOLDOUT: "${HOLDOUT:-}"
+    volumes:
+      - ./data/hospital-b:/app/data/hospital-b:ro
+    depends_on:
+      - fl-server
+
+  fl-client-c:
+    build: .
+    profiles: ["fl"]
+    command: python fl_hospital.py
+    environment:
+      CLIENT_ID: hospital-c
+      FOLD: "${FOLD:-}"
+      HOLDOUT: "${HOLDOUT:-}"
+    volumes:
+      - ./data/hospital-c:/app/data/hospital-c:ro
+    depends_on:
+      - fl-server
+
+  fl-client-d:
+    build: .
+    profiles: ["fl"]
+    command: python fl_hospital.py
+    environment:
+      CLIENT_ID: hospital-d
+      FOLD: "${FOLD:-}"
+      HOLDOUT: "${HOLDOUT:-}"
+    volumes:
+      - ./data/hospital-d:/app/data/hospital-d:ro
+    depends_on:
+      - fl-server
