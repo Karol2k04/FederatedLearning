@@ -44,6 +44,7 @@ HOSPITAL_SIZES = [0.50, 0.25, 0.15, 0.10]  # scenario "quantity"
 MIN_PATIENTS = 20
 MIN_HEALTHY = 3
 MIN_SICK = 3
+MAX_ATTEMPTS=10000
 
 # In a small hospital a feature may have no values. The imputer skips it, which is fine.
 warnings.filterwarnings("ignore", message="Skipping features without any observed values")
@@ -80,19 +81,21 @@ def split_dirichlet(y, random, alpha):
     for healthy and for sick patients. Alpha 10 gives similar shares, with alpha 0.1
     almost the whole group goes to one hospital.
     """
-    while True:
-        healthy = random.permutation(np.flatnonzero(y == 0))
-        healthy_parts = divide_group(healthy, random.dirichlet([alpha] * HOSPITAL_COUNT))
-        sick = random.permutation(np.flatnonzero(y == 1))
-        sick_parts = divide_group(sick, random.dirichlet([alpha] * HOSPITAL_COUNT))
+    for i in range(MAX_ATTEMPTS):
+            healthy = random.permutation(np.flatnonzero(y == 0))
+            healthy_parts = divide_group(healthy, random.dirichlet([alpha] * HOSPITAL_COUNT))
 
-        # If any hospital is too small, draw everything again.
-        correct = all(
-            len(h) >= MIN_HEALTHY and len(s) >= MIN_SICK and len(h) + len(s) >= MIN_PATIENTS
-            for h, s in zip(healthy_parts, sick_parts)
-        )
-        if correct:
-            return [np.concatenate(parts) for parts in zip(healthy_parts, sick_parts)]
+            sick = random.permutation(np.flatnonzero(y == 1))
+            sick_parts = divide_group(sick, random.dirichlet([alpha] * HOSPITAL_COUNT))
+
+            # If any hospital is too small, draw everything again.
+            correct = all(
+                len(h) >= MIN_HEALTHY and len(s) >= MIN_SICK and len(h) + len(s) >= MIN_PATIENTS
+                for h, s in zip(healthy_parts, sick_parts)
+            )
+            if correct:
+                return [np.concatenate(parts) for parts in zip(healthy_parts, sick_parts)]
+    raise ValueError(f"No correct division for alpha={alpha} after {MAX_ATTEMPTS}")
 
 
 def split_natural(real_hospitals):
@@ -156,7 +159,8 @@ def run_federated(model_name, hospitals, X_test, y_test):
             updates = []
             for (X, y), network in zip(scaled, networks):
                 if model_name == "logistic regression":
-                    updates.append(train_logistic_regression(weights, X, y, scaling["class_weights"]))
+                    updates.append(train_logistic_regression(
+                        weights, X, y, scaling["class_weights"], scaling["patients"]))
                 else:
                     updates.append(network.train(weights, X, y))
             weights = average_weights(updates, patient_counts)

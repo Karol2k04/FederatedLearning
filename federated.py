@@ -71,6 +71,7 @@ def merge_statistics(statistics):
         "features": features.tolist(),
         "mean": mean.tolist(),
         "std": std.tolist(),
+        "patients": patients,  
         "class_weights": [patients / (2 * healthy), patients / (2 * sick)],
     }
 
@@ -107,10 +108,11 @@ def predict_logistic_regression(weights, X):
     return sigmoid(X @ weights[:-1] + weights[-1])
 
 
-def train_logistic_regression(weights, X, y, class_weights):
+def train_logistic_regression(weights, X, y, class_weights, patients):
     """HOSPITAL: improve the common weights on own patients and return them.
 
     In round 1 there are no common weights yet (None), so we start from zeros.
+    patients = number of training patients in all hospitals together.
     """
     if weights is None:
         weights = np.zeros(X.shape[1] + 1)
@@ -119,6 +121,8 @@ def train_logistic_regression(weights, X, y, class_weights):
     for _ in range(LOCAL_EPOCHS):
         error = patient_weights * (predict_logistic_regression(weights, X) - y)
         gradient = np.append(X.T @ error / len(y), error.mean())
+        # L2 penalty, the same as C=1 in sklearn. The bias (last number) has no penalty.
+        gradient[:-1] += weights[:-1] / patients
         weights = weights - LEARNING_RATE * gradient
     return weights
 
@@ -181,10 +185,10 @@ class NeuralNetwork:
 def train_forest(X, y):
     """HOSPITAL: train a forest of 100 trees on own patients.
 
-    There is no imputer: medians would be different in every hospital.
     The forest in sklearn can work with missing values.
     """
-    forest = create_model("random forest")[-1]  # [-1] = without imputer
+    forest = create_model("random forest")[-1]  # [-1] = the forest itself
+    forest.set_params(n_estimators=100)         # 4 hospitals x 100 = 400 trees after merging
     return forest.fit(X, y)
 
 

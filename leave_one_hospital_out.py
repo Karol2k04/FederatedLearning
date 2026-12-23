@@ -47,6 +47,9 @@ def main():
         print(f"\nheld-out {held_out}: {len(y_train)} training patients, {len(y_test)} test patients")
         for model_name in MODEL_NAMES:
             model = create_model(model_name)
+            if model_name=="random forest":
+                model[-1].set_params(n_estimators=100 * len(training_hospitals))#set numbers of hospitals 300
+            
             model.fit(X_train, y_train)
             results[held_out][model_name] = test_model(model, X_test, y_test)
             print_metrics(f"  {model_name}", results[held_out][model_name])

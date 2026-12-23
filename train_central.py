@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 from metrics import calculate_metrics, print_metrics
@@ -71,9 +72,14 @@ def cross_validate_central(model_name, X_train, y_train, info):
     and the other four folds are used for training.
 
     Returns metrics for all patients together and for every hospital separately.
+    AUC is calculated in every fold of every hospital and then averaged, the same
+    as in federated learning.
     """
     y_pred = np.zeros(len(y_train), dtype=int)
     y_prob = np.zeros(len(y_train))
+    hospitals = info["hospital"].unique()
+    fold_aucs = {hospital: [] for hospital in hospitals}
+    fold_sizes = {hospital: [] for hospital in hospitals}
 
     for fold in range(5):
         validation = info["fold"] == fold  # True for patients of this fold
@@ -84,10 +90,18 @@ def cross_validate_central(model_name, X_train, y_train, info):
         y_pred[validation] = model.predict(X_train[validation])
         y_prob[validation] = model.predict_proba(X_train[validation])[:, 1]
 
+        for hospital in hospitals:
+            rows = validation & (info["hospital"] == hospital)
+            fold_aucs[hospital].append(roc_auc_score(y_train[rows], y_prob[rows]))
+            fold_sizes[hospital].append(int(rows.sum()))
+
     results = {"all": calculate_metrics(y_train, y_pred, y_prob)}
-    for hospital in info["hospital"].unique():
+    results["all"]["auc"] = float(np.average(
+        np.concatenate(list(fold_aucs.values())), weights=np.concatenate(list(fold_sizes.values()))))
+    for hospital in hospitals:
         rows = info["hospital"] == hospital
         results[hospital] = calculate_metrics(y_train[rows], y_pred[rows], y_prob[rows])
+        results[hospital]["auc"] = float(np.average(fold_aucs[hospital], weights=fold_sizes[hospital]))
     return results
 
 

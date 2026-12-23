@@ -93,7 +93,8 @@ def train(task, X_train, y_train, network):
 
     if task["model_type"] == "logreg":
         class_weights = task["preprocessing"]["class_weights"]
-        weights = train_logistic_regression(weights, X, y, class_weights)
+        patients = task["preprocessing"]["patients"]
+        weights = train_logistic_regression(weights, X, y, class_weights, patients)
     else:
         weights = network.train(weights, X, y)
     return {"weights": weights.tolist()}

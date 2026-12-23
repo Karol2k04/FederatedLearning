@@ -9,6 +9,8 @@ Run: docker compose --profile baseline up --build
 import json
 from pathlib import Path
 
+import numpy as np
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 from metrics import calculate_metrics, print_metrics
@@ -31,9 +33,11 @@ def cross_validate(model_name, X_train, y_train):
     """5-fold cross-validation on the training patients (the test set is not used).
 
     Every patient is predicted once, by a model that has not seen this patient.
-    The metrics are calculated from all these predictions together.
+    The metrics are calculated from all these predictions together. Only AUC is
+    calculated in every fold and then averaged, the same as in federated learning.
     """
     y_true, y_pred, y_prob = [], [], []
+    fold_aucs, fold_sizes = [], []
     folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
     for train_rows, validation_rows in folds.split(X_train, y_train):
@@ -41,11 +45,17 @@ def cross_validate(model_name, X_train, y_train):
         model.fit(X_train.iloc[train_rows], y_train.iloc[train_rows])
 
         X_validation = X_train.iloc[validation_rows]
-        y_true.extend(y_train.iloc[validation_rows])
+        y_validation = y_train.iloc[validation_rows]
+        prob = model.predict_proba(X_validation)[:, 1]
+        y_true.extend(y_validation)
         y_pred.extend(model.predict(X_validation))
-        y_prob.extend(model.predict_proba(X_validation)[:, 1])
+        y_prob.extend(prob)
+        fold_aucs.append(roc_auc_score(y_validation, prob))
+        fold_sizes.append(len(validation_rows))
 
-    return calculate_metrics(y_true, y_pred, y_prob)
+    result = calculate_metrics(y_true, y_pred, y_prob)
+    result["auc"] = float(np.average(fold_aucs, weights=fold_sizes))
+    return result
 
 
 def main():
