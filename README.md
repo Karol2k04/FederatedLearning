@@ -68,7 +68,7 @@
   You need [Docker](https://www.docker.com/) with Docker Compose. The commands below use PowerShell.
 
   ```powershell
-  git clone https://github.com/Karol2k04/FedLearn-project.git
+  git clone (https://github.com/Karol2k04/FederatedLearning.git)
   cd FedLearn-project
   ```
 
