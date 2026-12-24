@@ -1,0 +1,6 @@
+{
+  "model": "logreg",
+  "num_rounds": 100,
+  "holdout": null,
+  "fold": null
+}
