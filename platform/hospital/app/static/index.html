@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital node</title>
+  <link rel="stylesheet" href="/static/common/base.css">
+  <link rel="stylesheet" href="/static/hospital.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo" style="font-size:22px;font-weight:400">+</div>
+      <div><div class="brand-title" id="hname">Hospital</div><div class="brand-sub">Hospital node</div></div>
+    </div>
+    <nav class="nav">
+      <a href="#/overview">Overview</a>
+      <a href="#/data">Local data</a>
+      <a href="#/experiments">Experiments <span class="badge" id="inv-badge" hidden></span></a>
+      <a href="#/model">Model &amp; prediction</a>
+    </nav>
+    <div class="sidebar-foot" id="foot"></div>
+  </aside>
+  <main id="view"></main>
+</div>
+<input type="file" id="file" accept=".csv,text/csv" hidden>
+<script src="/static/common/lib.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

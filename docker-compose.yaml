@@ -3,6 +3,7 @@
 #   docker compose --profile loho up --build       -> leave one hospital out (central)
 #   docker compose --profile noniid up --build     -> hospitals with more and more different patients
 #   docker compose --profile fl up --build         -> federated learning
+#   docker compose --profile platform up -d --build -> platform with UI: http://localhost:8000
 #
 # Federated learning settings (PowerShell, before the command above):
 #   $env:FL_MODEL="logreg"       rf (default), logreg or mlp
@@ -159,3 +160,88 @@ services:
       - ./data/hospital-d:/app/data/hospital-d:ro
     depends_on:
       - fl-server
+
+  # ---------- platform: federated learning controlled in the browser ----------
+  # Admin panel: http://localhost:8000, hospitals: ports 8001-8004 (only from this computer).
+  # Do not run it together with the fl profile: both use port 8000.
+
+  platform-admin:
+    build: {context: ., dockerfile: platform/admin/Dockerfile}
+    profiles: ["platform"]
+    environment:
+      PORT: "8000"
+      RESULTS_DIR: /results
+    volumes:
+      - ./results/platform:/results
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  platform-hospital-a:
+    build: {context: ., dockerfile: platform/hospital/Dockerfile}
+    profiles: ["platform"]
+    environment:
+      PORT: "8001"
+      CLIENT_ID: hospital-a
+      HOSPITAL_NAME: Switzerland
+      PUBLIC_URL: http://localhost:8001
+      SERVER_URL: http://platform-admin:8000
+    volumes:
+      - platform-hospital-a-data:/data   # patients uploaded in the browser
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - platform-admin
+
+  platform-hospital-b:
+    build: {context: ., dockerfile: platform/hospital/Dockerfile}
+    profiles: ["platform"]
+    environment:
+      PORT: "8002"
+      CLIENT_ID: hospital-b
+      HOSPITAL_NAME: Cleveland
+      PUBLIC_URL: http://localhost:8002
+      SERVER_URL: http://platform-admin:8000
+    volumes:
+      - platform-hospital-b-data:/data   # patients uploaded in the browser
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      - platform-admin
+
+  platform-hospital-c:
+    build: {context: ., dockerfile: platform/hospital/Dockerfile}
+    profiles: ["platform"]
+    environment:
+      PORT: "8003"
+      CLIENT_ID: hospital-c
+      HOSPITAL_NAME: Hungary
+      PUBLIC_URL: http://localhost:8003
+      SERVER_URL: http://platform-admin:8000
+    volumes:
+      - platform-hospital-c-data:/data   # patients uploaded in the browser
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      - platform-admin
+
+  platform-hospital-d:
+    build: {context: ., dockerfile: platform/hospital/Dockerfile}
+    profiles: ["platform"]
+    environment:
+      PORT: "8004"
+      CLIENT_ID: hospital-d
+      HOSPITAL_NAME: Long Beach
+      PUBLIC_URL: http://localhost:8004
+      SERVER_URL: http://platform-admin:8000
+    volumes:
+      - platform-hospital-d-data:/data   # patients uploaded in the browser
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      - platform-admin
+
+volumes:
+  platform-hospital-a-data:
+  platform-hospital-b-data:
+  platform-hospital-c-data:
+  platform-hospital-d-data:
