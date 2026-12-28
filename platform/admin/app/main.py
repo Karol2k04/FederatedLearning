@@ -23,6 +23,7 @@ from federated import (
     average_weights, forest_to_text, merge_forests, merge_statistics, text_to_forest,
 )
 from fedlearn import ml
+from fedlearn.login import add_login
 from fl_server import calculate_global_metrics
 
 RESULTS_DIR = Path(os.environ.get("RESULTS_DIR", "/results"))
@@ -311,6 +312,7 @@ def get_exp(exp_id: str) -> dict[str, Any]:
 
 # ------------------------------------------------------------------- app
 app = FastAPI(title="Federation admin")
+add_login(app, open_paths=("/fl/",))  # the hospitals use /fl/ without a password
 
 
 @app.on_event("startup")

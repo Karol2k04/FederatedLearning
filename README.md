@@ -81,6 +81,20 @@
 
   While it is running, you can check the progress at http://localhost:8000/fl/status.
 
+  ### Platform with a user interface
+
+  Every panel needs a password. Copy the example file and set your own passwords in `.env`:
+
+  ```powershell
+  Copy-Item .env.example .env
+  docker compose --profile platform up -d --build
+  ```
+
+  | Panel | Address | User |
+  |---|---|---|
+  | Administrator | http://localhost:8000 | `admin` |
+  | Hospitals A-D | http://localhost:8001 - http://localhost:8004 | `hospital-a` - `hospital-d` |
+
   ### Other experiments
 
   | Experiment | Command |

@@ -164,6 +164,7 @@ services:
   # ---------- platform: federated learning controlled in the browser ----------
   # Admin panel: http://localhost:8000, hospitals: ports 8001-8004 (only from this computer).
   # Do not run it together with the fl profile: both use port 8000.
+  # Passwords are in the .env file (see .env.example). Every container gets only its own password.
 
   platform-admin:
     build: {context: ., dockerfile: platform/admin/Dockerfile}
@@ -171,6 +172,8 @@ services:
     environment:
       PORT: "8000"
       RESULTS_DIR: /results
+      PANEL_USER: admin
+      PANEL_PASSWORD: "${ADMIN_PASSWORD:-}"
     volumes:
       - ./results/platform:/results
     ports:
@@ -184,6 +187,8 @@ services:
       CLIENT_ID: hospital-a
       HOSPITAL_NAME: Switzerland
       PUBLIC_URL: http://localhost:8001
+      PANEL_USER: hospital-a
+      PANEL_PASSWORD: "${HOSPITAL_A_PASSWORD:-}"
       SERVER_URL: http://platform-admin:8000
     volumes:
       - platform-hospital-a-data:/data   # patients uploaded in the browser
@@ -200,6 +205,8 @@ services:
       CLIENT_ID: hospital-b
       HOSPITAL_NAME: Cleveland
       PUBLIC_URL: http://localhost:8002
+      PANEL_USER: hospital-b
+      PANEL_PASSWORD: "${HOSPITAL_B_PASSWORD:-}"
       SERVER_URL: http://platform-admin:8000
     volumes:
       - platform-hospital-b-data:/data   # patients uploaded in the browser
@@ -216,6 +223,8 @@ services:
       CLIENT_ID: hospital-c
       HOSPITAL_NAME: Hungary
       PUBLIC_URL: http://localhost:8003
+      PANEL_USER: hospital-c
+      PANEL_PASSWORD: "${HOSPITAL_C_PASSWORD:-}"
       SERVER_URL: http://platform-admin:8000
     volumes:
       - platform-hospital-c-data:/data   # patients uploaded in the browser
@@ -232,6 +241,8 @@ services:
       CLIENT_ID: hospital-d
       HOSPITAL_NAME: Long Beach
       PUBLIC_URL: http://localhost:8004
+      PANEL_USER: hospital-d
+      PANEL_PASSWORD: "${HOSPITAL_D_PASSWORD:-}"
       SERVER_URL: http://platform-admin:8000
     volumes:
       - platform-hospital-d-data:/data   # patients uploaded in the browser

@@ -25,6 +25,7 @@ from federated import (
     scale_data, text_to_forest,
 )
 from fedlearn import ml
+from fedlearn.login import add_login
 from fl_hospital import evaluate, train
 from prepare_data import split_data
 
@@ -267,6 +268,7 @@ def local_models() -> list[dict[str, Any]]:
 
 # ------------------------------------------------------------------------- app
 app = FastAPI(title=f"{HOSPITAL_NAME} hospital node")
+add_login(app)
 
 
 @app.on_event("startup")
