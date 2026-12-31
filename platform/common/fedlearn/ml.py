@@ -28,7 +28,9 @@ def read_csv_bytes(raw: bytes) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(missing)}")
     df = df[REQUIRED_COLUMNS].apply(pd.to_numeric, errors="coerce")
+    rows = len(df)
     df = df[df[LABEL].notna()].reset_index(drop=True)
+    df.attrs["rejected_rows"] = rows - len(df)  # patients without a diagnosis, shown in the panel
     sick = int((df[LABEL] > 0).sum())
     if min(sick, len(df) - sick) < 4:
         raise ValueError("The file needs at least 4 healthy and 4 sick patients")

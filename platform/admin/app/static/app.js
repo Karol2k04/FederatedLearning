@@ -17,13 +17,12 @@ function methodLabel(e) {
 }
 
 function subtitle(e) {
-  const es = e.patience ? `early stopping after ${e.patience} rounds without improvement` : "no early stopping";
   if (e.model_type === "rf") {
     return `${e.status === "inviting" ? "1 round" : `Round ${e.round} of 1`} · 100 trees per hospital · forests merged into one`;
   }
   const r = e.status === "inviting" ? `${e.num_rounds} rounds`
     : e.phase === "stats" ? `Round 0 (feature statistics) of ${e.num_rounds}` : `Round ${e.round} of ${e.num_rounds}`;
-  return `${r} · ${e.local_epochs} local epoch${e.local_epochs > 1 ? "s" : ""} · learning rate ${e.learning_rate} · ${es}`;
+  return `${r} · ${e.local_epochs} local epoch${e.local_epochs > 1 ? "s" : ""} · learning rate ${e.learning_rate}`;
 }
 
 async function act(id, action, confirmText) {
@@ -158,9 +157,9 @@ function renderExperiments() {
 // ------------------------------------------------------------- new experiment
 // The same settings as in the experiments (federated.py, MLP: default learning rate of sklearn).
 const DEFAULTS = {
-  mlp: { num_rounds: 100, local_epochs: 10, learning_rate: 0.001, patience: 0 },
-  logreg: { num_rounds: 100, local_epochs: 10, learning_rate: 0.5, patience: 0 },
-  rf: { num_rounds: 1, local_epochs: 1, learning_rate: 0, patience: 0 },
+  mlp: { num_rounds: 100, local_epochs: 10, learning_rate: 0.001 },
+  logreg: { num_rounds: 100, local_epochs: 10, learning_rate: 0.5 },
+  rf: { num_rounds: 1, local_epochs: 1, learning_rate: 0 },
 };
 
 async function renderNewExperiment() {
@@ -182,7 +181,6 @@ async function renderNewExperiment() {
         <div class="field"><label>Rounds</label><input name="num_rounds" type="number" min="1" max="1000"></div>
         <div class="field"><label>Local epochs per round</label><input name="local_epochs" type="number" min="1" max="200"></div>
         <div class="field"><label>Learning rate</label><input name="learning_rate" type="number" step="any" min="0"></div>
-        <div class="field"><label>Early stopping (rounds without improvement)</label><input name="patience" type="number" min="0"><div class="help">0 = disabled</div></div>
         <div class="field"><label>Minimum hospitals to aggregate</label><input name="min_clients" type="number" min="1" value="3"></div>
         <div class="field"><label>Round timeout (seconds)</label><input name="round_timeout" type="number" min="5" value="60"></div>
         <div class="field"><label>Pause between rounds (seconds)</label><input name="round_delay" type="number" min="0" step="0.5" value="0.5"><div class="help">only slows the simulation down, does not change the results</div></div>
@@ -200,7 +198,7 @@ async function renderNewExperiment() {
     const d = DEFAULTS[f.model_type.value];
     for (const k of Object.keys(d)) f[k].value = d[k];
     const rf = f.model_type.value === "rf";
-    for (const k of ["num_rounds", "local_epochs", "learning_rate", "patience"]) f[k].disabled = rf;
+    for (const k of ["num_rounds", "local_epochs", "learning_rate"]) f[k].disabled = rf;
   };
   f.model_type.onchange = applyDefaults;
   applyDefaults();
@@ -210,7 +208,7 @@ async function renderNewExperiment() {
     const body = {
       name: f.name.value.trim() || "Experiment", model_type: f.model_type.value,
       num_rounds: +f.num_rounds.value, local_epochs: +f.local_epochs.value, learning_rate: +f.learning_rate.value,
-      patience: +f.patience.value, min_clients: +f.min_clients.value, round_timeout: +f.round_timeout.value,
+      min_clients: +f.min_clients.value, round_timeout: +f.round_timeout.value,
       round_delay: +f.round_delay.value, participants, auto_start: f.auto_start.checked,
     };
     try {
@@ -309,9 +307,9 @@ function renderExperiment(id) {
           <div class="label">${e.status === "finished" || e.status === "stopped" ? "Final model" : "Current model"}</div>
           <div class="big">${e.latest ? `Round ${e.latest.round} · accuracy ${fmt.n3(e.latest.accuracy)} · AUC ${fmt.n2(e.latest.auc)}` : "No round evaluated yet"}</div>
           ${e.published
-            ? `<div class="btn-row"><button class="btn white" onclick="act('${id}','publish')">Publish again</button><button class="btn" style="background:transparent;color:#fff;border-color:#4a4782" onclick="act('${id}','unpublish')">Withdraw</button></div>
+            ? `<div class="btn-row"><button class="btn white" onclick="act('${id}','publish')" ${e.status === "finished" ? "" : "disabled"}>Publish again</button><button class="btn" style="background:transparent;color:#fff;border-color:#4a4782" onclick="act('${id}','unpublish')">Withdraw</button></div>
                <div class="label" style="margin-top:10px">Published ${fmt.datetime(e.published_at)} · hospitals can use it in “Model & prediction”</div>`
-            : `<button class="btn white" onclick="act('${id}','publish')" ${e.latest ? "" : "disabled"}>Publish model to hospitals</button>`}
+            : `<button class="btn white" onclick="act('${id}','publish')" ${e.status === "finished" && e.latest ? "" : "disabled"}>Publish model to hospitals</button>`}
         </div>
         <div class="card">
           <div class="card-head"><h2>Event log</h2></div>
@@ -355,7 +353,7 @@ function renderModels() {
             <td>${e.published ? `<span class="pill green">Published</span> <span class="muted small">${fmt.datetime(e.published_at)}</span>` : '<span class="muted">—</span>'}</td>
             <td class="num">${e.published
               ? `<button class="btn small" onclick="act('${e.id}','unpublish')">Withdraw</button>`
-              : `<button class="btn small primary" onclick="act('${e.id}','publish')">Publish to hospitals</button>`}</td></tr>`).join("")}
+              : `<button class="btn small primary" onclick="act('${e.id}','publish')" ${e.status === "finished" ? "" : "disabled"}>Publish to hospitals</button>`}</td></tr>`).join("")}
         </table>` : `<div class="empty">No trained models yet.</div>`}
       </div>`;
   }, 3000);

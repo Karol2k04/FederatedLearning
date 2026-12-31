@@ -42,7 +42,7 @@
   | C | Hungary | 294 | 188 | 106 |
   | D | Long Beach VA | 200 | 51 | 149 |
 
-  Damaged records are skipped. Each hospital is split into 75% training and 25% test patients.
+  Damaged records are skipped, and the number of rejected records with the reason is printed. Each hospital is split into 75% training and 25% test patients.
 
   ## Results
 
@@ -69,7 +69,8 @@
 
   ```powershell
   git clone https://github.com/Karol2k04/FederatedLearning.git
-  cd FedLearn-project
+  cd FederatedLearning
+  git checkout platform
   ```
 
   ### Federated learning
@@ -94,6 +95,17 @@
   |---|---|---|
   | Administrator | http://localhost:8000 | `admin` |
   | Hospitals A-D | http://localhost:8001 - http://localhost:8004 | `hospital-a` - `hospital-d` |
+
+  ### System tests
+
+  The tests T1-T17 from the thesis are in `tests/run_tests.py`. Docker has to be running, and Python is needed without any additional libraries:
+
+  ```powershell
+  python tests/run_tests.py          # all tests, a few minutes
+  python tests/run_tests.py T8 T14   # only selected tests
+  ```
+
+  Tests that belong together (for example T4-T6) always run together. The script starts its own copy of the platform on ports 18000-18004 with random passwords and removes it at the end, so the data of the normal platform is not changed. Every result is shown as `OK` or `FAIL`.
 
   ### Other experiments
 
@@ -132,6 +144,8 @@
   ├── leave_one_hospital_out.py   # centralized leave-one-hospital-out
   ├── non_iid.py                  # non-IID experiment
   ├── plot_results.py             # plots
+  ├── platform/                   # platform with a user interface
+  ├── tests/                      # system tests of the platform
   ├── run_kfold.ps1               # federated 5-fold cross-validation
   ├── run_loho.ps1                # federated leave-one-hospital-out
   ├── docker-compose.yaml

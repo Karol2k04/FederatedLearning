@@ -181,16 +181,9 @@ def advance(e: dict[str, Any]) -> None:
             # Always the newest model. Choosing the best round would mean choosing on the test patients.
             e["latest"] = {"round": rnd, "accuracy": acc, "auc": auc, "loss": g["loss"],
                            "model": current_model(e)}
-            if acc > e["best_accuracy"]:  # used only for early stopping
-                e["best_accuracy"] = acc
-                e["no_improve"] = 0
-            else:
-                e["no_improve"] += 1
             log(f"Round {rnd} evaluated · accuracy {acc:.3f}" + (f" · AUC {auc:.2f}" if auc is not None else ""), e["id"])
             if rnd >= e["num_rounds"]:
                 finish(e, "finished", f"all {e['num_rounds']} rounds completed")
-            elif e["patience"] and e["no_improve"] >= e["patience"]:
-                finish(e, "finished", f"early stopping after {e['patience']} rounds without improvement")
             else:
                 e["phase"] = "between"
                 e["next_at"] = now() + e["round_delay"]
@@ -255,7 +248,7 @@ def ticker() -> None:
 
 # --------------------------------------------------------------- serializers
 def public_config(e: dict[str, Any]) -> dict[str, Any]:
-    keys = ["id", "name", "model_type", "num_rounds", "local_epochs", "learning_rate", "patience",
+    keys = ["id", "name", "model_type", "num_rounds", "local_epochs", "learning_rate",
             "min_clients", "round_timeout", "round_delay", "participants", "auto_start", "created_at"]
     return {k: e[k] for k in keys}
 
@@ -603,7 +596,6 @@ class ExperimentIn(BaseModel):
     num_rounds: int = 100
     local_epochs: int = 10
     learning_rate: float
-    patience: int = 0
     min_clients: int = 3
     round_timeout: float = 60
     round_delay: float = 0.5  # only slows the simulation down, does not change the results
@@ -630,13 +622,12 @@ def api_create(body: ExperimentIn):
             "num_rounds": 1 if body.model_type == "rf" else max(1, body.num_rounds),
             "local_epochs": max(1, body.local_epochs),
             "min_clients": max(1, min(body.min_clients, len(body.participants))),
-            "patience": max(0, body.patience),
             "id": eid, "dir": f"{stamp}_{body.model_type}_{eid}",
             "created_at": now(), "status": "inviting", "phase": "waiting", "round": 0,
             "invitations": {c: "pending" for c in body.participants},
             "client_status": {c: "Invited" for c in body.participants},
             "active": [], "phase_done": {}, "timed_out": [], "phase_started": now(),
-            "history": [], "latest": None, "best_accuracy": -1.0, "no_improve": 0,
+            "history": [], "latest": None,
             "preprocessing": None, "global_weights": None, "global_forest": None,
             "published": False, "step_once": False,
         }
@@ -705,6 +696,8 @@ def api_action(exp_id: str, action: str):
             else:
                 raise HTTPException(409, "Experiment already finished")
         elif action == "publish":
+            if e["status"] != "finished":
+                raise HTTPException(409, "Only the model of a finished experiment can be published")
             if not e["latest"]:
                 raise HTTPException(409, "No evaluated model yet")
             e["published"] = True

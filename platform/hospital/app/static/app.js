@@ -168,6 +168,7 @@ function renderData() {
                 <b>${esc(d.filename)}</b><span class="muted">uploaded ${fmt.datetime(d.uploaded_at)}</span>
                 <span class="pill green">${d.columns_present} / ${d.columns} columns</span>
                 <span class="pill green">${d.rows} rows</span>
+                ${d.rejected_rows ? `<span class="pill amber">${d.rejected_rows} rows without a diagnosis rejected</span>` : ""}
                 ${d.missing_total ? `<span class="pill amber">${d.missing_total} missing values</span>` : `<span class="pill green">no missing values</span>`}
               </div>
               <div class="btn-row">

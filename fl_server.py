@@ -45,20 +45,21 @@ TRAINERS = [hospital for hospital in HOSPITALS if hospital != HOLDOUT]
 class State:
     """Everything the server remembers during the experiment."""
 
-    phase = "waiting"
-    round = 0
-    scaling = None       # common mean and standard deviation (logreg, mlp)
-    weights = None       # common weights (logreg, mlp)
-    forest = None        # common forest as text (rf)
+    def __init__(self):
+        self.phase = "waiting"
+        self.round = 0
+        self.scaling = None       # common mean and standard deviation (logreg, mlp)
+        self.weights = None       # common weights (logreg, mlp)
+        self.forest = None        # common forest as text (rf)
 
-    # Answers of the hospitals: {hospital: answer}
-    registered = {}
-    statistics = {}
-    updates = {}
-    metrics = {}
+        # Answers of the hospitals: {hospital: answer}
+        self.registered = {}
+        self.statistics = {}
+        self.updates = {}
+        self.metrics = {}
 
-    history = []         # metrics of all finished rounds
-    informed = set()     # hospitals that know about the end
+        self.history = []         # metrics of all finished rounds
+        self.informed = set()     # hospitals that know about the end
 
 
 state = State()

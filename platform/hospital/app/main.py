@@ -94,6 +94,7 @@ def data_summary() -> dict[str, Any]:
         "columns": len(ml.REQUIRED_COLUMNS),
         "columns_present": len(ml.REQUIRED_COLUMNS),
         "rows": n,
+        "rejected_rows": df.attrs.get("rejected_rows", 0),
         "healthy": healthy,
         "disease": disease,
         "num_train": int(len(data["y_train"])),
@@ -293,12 +294,16 @@ def api_data():
         return data_summary()
 
 
-def busy() -> bool:
+def check_not_busy() -> None:
+    """Allow a change of the data only if the server confirms that no experiment is running."""
     try:
         invs = call("GET", f"/fl/invitations?client_id={CLIENT_ID}", timeout=5)
+        busy = any(i["status"] in ("running", "paused") and CLIENT_ID in i["active"] for i in invs)
     except Exception:
-        return False
-    return any(i["status"] in ("running", "paused") and CLIENT_ID in i["active"] for i in invs)
+        raise HTTPException(503, "The server does not answer, so it is not known if an experiment is running. "
+                                 "The data cannot be changed until the connection is back")
+    if busy:
+        raise HTTPException(409, "Data cannot be changed while this hospital takes part in a running experiment")
 
 
 @app.post("/api/data")
@@ -311,13 +316,13 @@ async def api_upload(request: Request):
         ml.read_csv_bytes(raw)
     except Exception as err:
         raise HTTPException(400, f"Invalid CSV: {err}")
-    if await run_in_threadpool(busy):
-        raise HTTPException(409, "Data cannot be changed while this hospital takes part in a running experiment")
+    await run_in_threadpool(check_not_busy)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     CSV_PATH.write_bytes(raw)
     META_PATH.write_text(json.dumps({"filename": filename, "uploaded_at": now()}))
     load_local()
-    note(f"Uploaded {filename} ({len(data['y'])} patients)")
+    rejected = data["df"].attrs.get("rejected_rows", 0)
+    note(f"Uploaded {filename} ({len(data['y'])} patients, {rejected} rows without a diagnosis rejected)")
     try:
         register()
     except Exception:
@@ -327,8 +332,7 @@ async def api_upload(request: Request):
 
 @app.delete("/api/data")
 def api_delete():
-    if busy():
-        raise HTTPException(409, "Data cannot be deleted while this hospital takes part in a running experiment")
+    check_not_busy()
     for p in (CSV_PATH, META_PATH):
         if p.exists():
             p.unlink()

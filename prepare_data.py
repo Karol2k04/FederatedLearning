@@ -27,15 +27,19 @@ FEATURES = {
 DIAGNOSIS = 57       # 0 = healthy, 1-4 = sick
 RECORD_LENGTH = 75   # numbers in one correct patient record
 
+reported = set()     # hospitals whose report was already printed
+
 
 def read_patients(file_path):
-    """Return a list of patients, each one as a list of 75 numbers.
+    """Return a list of patients (75 numbers each) and the number of rejected records.
 
     One patient takes several lines in the file and ends with the word "name".
-    Damaged records (known problem of cleveland.data) are skipped.
+    Damaged records (known problem of cleveland.data) are skipped and counted.
     """
     text = file_path.read_text(errors="replace")
     patients = []
+    rejected = {"wrong number of values": 0, "value is not a number": 0,
+                "unfinished record at the end of the file": 0}
     record = []
     for value in text.split():
         if value != "name":
@@ -43,13 +47,27 @@ def read_patients(file_path):
             continue
 
         # The word "name" means that the record of this patient is finished.
-        if len(record) == RECORD_LENGTH:
+        if len(record) != RECORD_LENGTH:
+            rejected["wrong number of values"] += 1
+        else:
             try:
                 patients.append([float(number) for number in record])
             except ValueError:
-                pass  # damaged record: it contains something that is not a number
+                rejected["value is not a number"] += 1
         record = []
-    return patients
+    if record:
+        rejected["unfinished record at the end of the file"] += 1
+    return patients, rejected
+
+
+def print_report(hospital, used, rejected):
+    """Print how many records were rejected and why (once for every hospital)."""
+    if hospital in reported:
+        return
+    reported.add(hospital)
+    reasons = ", ".join(f"{reason}: {count}" for reason, count in rejected.items() if count)
+    print(f"[data] {hospital}: {used} patients used, {sum(rejected.values())} records rejected"
+          + (f" ({reasons})" if reasons else ""), flush=True)
 
 
 def read_data(hospital):
@@ -58,10 +76,15 @@ def read_data(hospital):
     Example: X, y = read_data("hospital-a")
     """
     patients = []
+    rejected = {}
     for file_path in sorted((DATA_FOLDER / hospital).glob("*.data")):
-        patients += read_patients(file_path)
+        file_patients, file_rejected = read_patients(file_path)
+        patients += file_patients
+        for reason, count in file_rejected.items():
+            rejected[reason] = rejected.get(reason, 0) + count
     if not patients:
         raise FileNotFoundError(f"No patients found in {DATA_FOLDER / hospital}")
+    print_report(hospital, len(patients), rejected)
 
     table = pd.DataFrame(patients)
     X = table[list(FEATURES.values())]
